@@ -4,6 +4,7 @@
 [![ShaderDrop — 60fps Live Interactive Three.js, Godot 4 & Unity Shader/VFX Customizer Studio](./docs/preview.png)](https://shaderdrop-studio.netlify.app)
 
 > **Play All 10 Shaders Live at 60fps in Browser:** [shaderdrop-studio.netlify.app](https://shaderdrop-studio.netlify.app) · **Multi-Engine Exports:** Three.js / R3F / Godot 4 / Unity URP / Shopify `.liquid` · **Sibling Game Dev Tool:** [SynthJuice + GodotConsoleKit](https://synthjuice.netlify.app)
+> **Technical Deep Dive:** [Zero-AI Pure-DSP WebAudio 16-Bit WAVs, Free Godot 4 Console Porting & 60fps GLSL Shaders (DEV.to)](https://dev.to/spleyapp/zero-ai-pure-dsp-webaudio-16-bit-wavs-free-godot-4-console-porting-60fps-glsl-shaders-without-342j) · **All 9 Live Spley Tools:** [spleyapp.github.io](https://spleyapp.github.io/)
 <!-- SPLEY-HERO-END -->
 
 Two production-grade, zero-warning, NaN-safe 60fps WebGL shaders ready to drop straight into **Three.js, React Three Fiber, or Vanilla HTML5** — zero external textures required.
