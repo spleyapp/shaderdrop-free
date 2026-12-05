@@ -1,0 +1,12 @@
+{
+  "shaderId": "aurora-nebula-skybox",
+  "name": "Volumetric Aurora & Cosmic Nebula Skybox",
+  "params": {
+    "uAuroraA": "#10ffb8",
+    "uAuroraB": "#8b5cf6",
+    "uSpaceColor": "#040714",
+    "uSpeed": 0.55,
+    "uIntensity": 1.25,
+    "uStarDensity": 1
+  }
+}

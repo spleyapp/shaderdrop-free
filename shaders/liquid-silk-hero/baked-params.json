@@ -1,0 +1,13 @@
+{
+  "shaderId": "liquid-silk-hero",
+  "name": "Liquid Iridescent Silk Hero",
+  "params": {
+    "uColorA": "#0b1026",
+    "uColorB": "#6366f1",
+    "uColorC": "#22d3ee",
+    "uSpeed": 0.75,
+    "uWaveScale": 1.65,
+    "uAmplitude": 0.42,
+    "uIridescence": 0.85
+  }
+}

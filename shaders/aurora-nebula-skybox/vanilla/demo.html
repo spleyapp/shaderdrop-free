@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volumetric Aurora & Cosmic Nebula Skybox — ShaderDrop Standalone Demo</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #060812; font-family: system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .badge { position: fixed; left: 16px; bottom: 16px; color: #e2e8f0; background: rgba(6,8,18,.78); border: 1px solid rgba(148,163,184,.25); padding: 8px 12px; border-radius: 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="badge"><strong>Volumetric Aurora & Cosmic Nebula Skybox</strong> • Exported from ShaderDrop</div>
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.172.0/build/three.module.js';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 100);
+    camera.position.set(0, 0, 0.1);
+    camera.lookAt(0, 0.2, -1);
+
+    const uniforms = {
+  uTime: { value: 0 },
+  uAuroraA: { value: new THREE.Color('#10ffb8') },
+  uAuroraB: { value: new THREE.Color('#8b5cf6') },
+  uSpaceColor: { value: new THREE.Color('#040714') },
+  uSpeed: { value: 0.55 },
+  uIntensity: { value: 1.25 },
+  uStarDensity: { value: 1 },
+    };
+
+    const material = new THREE.ShaderMaterial({
+      vertexShader: "\nvarying vec3 vDir;\nvoid main() {\n  vDir = normalize(position);\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}\n",
+      fragmentShader: "\nuniform float uTime;\nuniform float uSpeed;\nuniform float uIntensity;\nuniform float uStarDensity;\nuniform vec3 uAuroraA;\nuniform vec3 uAuroraB;\nuniform vec3 uSpaceColor;\n\nvarying vec3 vDir;\n\nfloat hash21(vec2 p) {\n  p = fract(p * vec2(234.34, 435.345));\n  p += dot(p, p + 34.23);\n  return fract(p.x * p.y);\n}\n\nfloat noise2(vec2 p) {\n  vec2 i = floor(p);\n  vec2 f = fract(p);\n  f = f * f * (3.0 - 2.0 * f);\n  float a = hash21(i);\n  float b = hash21(i + vec2(1.0, 0.0));\n  float c = hash21(i + vec2(0.0, 1.0));\n  float d = hash21(i + vec2(1.0, 1.0));\n  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n}\n\nfloat fbm2(vec2 p) {\n  float v = 0.0;\n  float a = 0.5;\n  for (int i = 0; i < 4; i++) {\n    v += a * noise2(p);\n    p *= 2.05;\n    a *= 0.5;\n  }\n  return v;\n}\n\nvoid main() {\n  vec3 d = normalize(vDir);\n  float t = uTime * uSpeed;\n\n  // Deep zenith-to-horizon space gradient\n  float elev = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);\n  vec3 col = mix(uSpaceColor * 1.8 + vec3(0.02, 0.04, 0.09), uSpaceColor, smoothstep(0.35, 0.9, elev));\n\n  // Volumetric nebula backdrop\n  vec2 nebUv = d.xz / (abs(d.y) + 0.65);\n  float neb = fbm2(nebUv * 1.4 + vec2(t * 0.03, -t * 0.02));\n  col += mix(uAuroraB, uAuroraA, neb) * pow(max(neb, 0.0), 2.5) * 0.28;\n\n  // Ray-layered polar aurora curtains above horizon\n  if (d.y > -0.15) {\n    vec3 auroraAccum = vec3(0.0);\n    for (int i = 0; i < 10; i++) {\n      float fi = float(i);\n      float h = 0.45 + fi * 0.14;\n      vec2 p = d.xz / max(d.y + 0.28, 0.14) * h;\n      float wave = sin(p.x * 1.35 + t * 0.8 + fbm2(p * 0.6 + t * 0.15) * 3.6);\n      float curtain = exp(-abs(p.y + wave * 0.95) * 2.2);\n      float streaks = 0.55 + 0.45 * sin(p.x * 14.0 + fi * 1.7 + t * 2.1);\n      vec3 bandCol = mix(uAuroraA, uAuroraB, fi / 9.0);\n      auroraAccum += bandCol * curtain * streaks * (1.0 - fi / 11.0);\n    }\n    float horizonMask = smoothstep(-0.1, 0.25, d.y);\n    col += auroraAccum * 0.24 * uIntensity * horizonMask;\n  }\n\n  // Crisp multi-scale procedural starfield\n  vec2 starUv = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * 95.0;\n  vec2 sId = floor(starUv);\n  vec2 sF = fract(starUv) - 0.5;\n  float rnd = hash21(sId);\n  float starThresh = clamp(1.0 - 0.035 * uStarDensity, 0.88, 0.999);\n  if (rnd > starThresh) {\n    float twinkle = 0.65 + 0.35 * sin(uTime * 3.0 + rnd * 120.0);\n    float bright = smoothstep(0.24, 0.02, length(sF)) * twinkle;\n    col += vec3(0.85, 0.93, 1.0) * bright * 1.25;\n  }\n\n  gl_FragColor = vec4(col, 1.0);\n}\n",
+      uniforms,
+      side: THREE.BackSide,
+      transparent: false
+    });
+
+    const geometry = new THREE.SphereGeometry(28, 64, 48);
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+
+    window.addEventListener('pointermove', (e) => {
+      if (uniforms.uMouse) {
+        uniforms.uMouse.value.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      }
+    });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (uniforms.uResolution) uniforms.uResolution.value.set(window.innerWidth * renderer.getPixelRatio(), window.innerHeight * renderer.getPixelRatio());
+    });
+
+    const clock = new THREE.Clock();
+    function tick() {
+      requestAnimationFrame(tick);
+      uniforms.uTime.value = clock.getElapsedTime();
+      renderer.render(scene, camera);
+    }
+    tick();
+  </script>
+</body>
+</html>
